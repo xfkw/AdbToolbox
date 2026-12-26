@@ -53,6 +53,15 @@ public static class UpdateService
             using var resp = await Http.GetAsync(LatestReleaseApi, ct);
             if (!resp.IsSuccessStatusCode)
             {
+                // GitHub unauthenticated API is rate-limited (403/429) on shared proxy/NAT IPs.
+                // Fallback to the zero-rate-limit web redirect on /releases/latest.
+                if (resp.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)
+                {
+                    var fallback = await CheckViaWebRedirectAsync(ct);
+                    if (fallback.Error == null)
+                        return fallback;
+                }
+
                 var errMsg = resp.StatusCode == System.Net.HttpStatusCode.NotFound
                     ? "仓库尚未发布任何 Release 版本"
                     : $"检查更新失败 (HTTP {(int)resp.StatusCode})";
@@ -94,6 +103,46 @@ public static class UpdateService
         catch (Exception ex)
         {
             return new UpdateCheckResult(false, CurrentVersionText, CurrentVersionText, string.Empty, RepoUrl, null, null, $"检查更新失败：{ex.Message}");
+        }
+    }
+
+    private static async Task<UpdateCheckResult> CheckViaWebRedirectAsync(CancellationToken ct)
+    {
+        const string latestWebUrl = $"{RepoUrl}/releases/latest";
+        try
+        {
+            using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("AdbToolbox/1.0");
+
+            using var resp = await client.GetAsync(latestWebUrl, ct);
+            var location = resp.Headers.Location?.ToString();
+            if (string.IsNullOrWhiteSpace(location))
+                return new UpdateCheckResult(false, CurrentVersionText, CurrentVersionText, string.Empty, RepoUrl, null, null, "未能获取最新版本跳转地址");
+
+            const string marker = "/releases/tag/";
+            var idx = location.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0)
+                return new UpdateCheckResult(false, CurrentVersionText, CurrentVersionText, string.Empty, RepoUrl, null, null, "未能解析最新版本号");
+
+            var tagName = location[(idx + marker.Length)..].Trim().Trim('/');
+            var assetName = $"AdbToolbox-{tagName}-win-x64.zip";
+            var downloadUrl = $"{RepoUrl}/releases/download/{tagName}/{assetName}";
+            var releasePageUrl = location.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                ? location
+                : $"https://github.com{location}";
+
+            var latestVer = ParseVersion(tagName);
+            var hasUpdate = latestVer > CurrentVersionObj;
+            var notes = hasUpdate
+                ? "已通过 GitHub 发布页检测到新版本，点击「立即更新」即可下载并自动重启。"
+                : string.Empty;
+
+            return new UpdateCheckResult(hasUpdate, CurrentVersionText, tagName, notes, releasePageUrl, downloadUrl, assetName);
+        }
+        catch (Exception ex)
+        {
+            return new UpdateCheckResult(false, CurrentVersionText, CurrentVersionText, string.Empty, RepoUrl, null, null, ex.Message);
         }
     }
 

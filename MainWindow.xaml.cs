@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using AdbToolbox.Core;
 using AdbToolbox.ViewModels;
 
@@ -76,7 +77,9 @@ public partial class MainWindow : Window
         _vm.SetWindowMinimized(WindowState == WindowState.Minimized);
         var isMax = WindowState == WindowState.Maximized;
         RootBorder.Margin = isMax ? new Thickness(7) : new Thickness(0);
-        MaxBtn.Content = isMax ? "❐" : "□";
+        MaxIcon.Data = Geometry.Parse(isMax
+            ? "M 2.5,0.5 L 10.5,0.5 L 10.5,8.5 M 0.5,2.5 L 8.5,2.5 L 8.5,10.5 L 0.5,10.5 Z"
+            : "M 0.5,0.5 L 10.5,0.5 L 10.5,10.5 L 0.5,10.5 Z");
     }
 
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();

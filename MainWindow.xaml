@@ -42,12 +42,24 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Stretch"
                                 Margin="8,0,0,0"
                                 WindowChrome.IsHitTestVisibleInChrome="True">
-                        <Button x:Name="MinBtn" Style="{StaticResource WinCaptionButton}" Content="─"
-                                Click="MinBtn_Click" ToolTip="最小化"/>
-                        <Button x:Name="MaxBtn" Style="{StaticResource WinCaptionButton}" Content="□"
-                                Click="MaxBtn_Click" ToolTip="最大化/还原"/>
-                        <Button x:Name="CloseBtn" Style="{StaticResource WinCloseButton}" Content="✕"
-                                Click="CloseBtn_Click" ToolTip="关闭"/>
+                        <Button x:Name="MinBtn" Style="{StaticResource WinCaptionButton}"
+                                Click="MinBtn_Click" ToolTip="最小化">
+                            <Path Data="M 0,5.5 L 11,5.5" Width="11" Height="11"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.2" SnapsToDevicePixels="True"/>
+                        </Button>
+                        <Button x:Name="MaxBtn" Style="{StaticResource WinCaptionButton}"
+                                Click="MaxBtn_Click" ToolTip="最大化/还原">
+                            <Path x:Name="MaxIcon" Data="M 0.5,0.5 L 10.5,0.5 L 10.5,10.5 L 0.5,10.5 Z" Width="11" Height="11"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.2" SnapsToDevicePixels="True"/>
+                        </Button>
+                        <Button x:Name="CloseBtn" Style="{StaticResource WinCloseButton}"
+                                Click="CloseBtn_Click" ToolTip="关闭">
+                            <Path Data="M 0.5,0.5 L 10.5,10.5 M 10.5,0.5 L 0.5,10.5" Width="11" Height="11"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.2" SnapsToDevicePixels="True"/>
+                        </Button>
                     </StackPanel>
 
                     <!-- Left: Title -->
